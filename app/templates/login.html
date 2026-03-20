@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Вход — Чекер</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', path='css/style.css') }}" rel="stylesheet">
+  <style>
+    body {
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background:var(--navy); margin:0;
+      position:relative; overflow:hidden;
+    }
+    /* Subtle gradient orbs for depth */
+    body::before, body::after {
+      content:''; position:absolute; border-radius:50%; pointer-events:none;
+      filter:blur(80px); opacity:.15;
+    }
+    body::before {
+      width:400px; height:400px; top:-100px; right:-80px;
+      background:var(--teal);
+    }
+    body::after {
+      width:300px; height:300px; bottom:-60px; left:-60px;
+      background:var(--blue);
+    }
+    .login-card {
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:var(--radius); padding:3rem 2.5rem;
+      width:100%; max-width:400px; position:relative; z-index:1;
+      backdrop-filter:blur(20px);
+      animation:scaleIn .5s var(--ease) both;
+      box-shadow:0 20px 60px rgba(0,0,0,.3);
+    }
+    .login-brand {
+      text-align:center; margin-bottom:2rem;
+    }
+    .login-brand-icon {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:52px; height:52px; border-radius:14px;
+      background:linear-gradient(135deg,var(--teal),#0090b0);
+      font-size:1.6rem; margin-bottom:.75rem;
+      box-shadow:0 4px 20px rgba(0,194,224,.3);
+    }
+    .login-brand h1 {
+      color:#fff; font-size:1.4rem; font-weight:800;
+      margin:0; letter-spacing:-.03em;
+    }
+    .login-brand h1 span { color:var(--teal); }
+    .login-brand p {
+      color:rgba(255,255,255,.35); font-size:.82rem;
+      margin:.4rem 0 0; font-weight:500;
+    }
+    .login-field { margin-bottom:1.25rem; }
+    .login-field label {
+      display:block; color:rgba(255,255,255,.5); font-size:.78rem;
+      font-weight:600; margin-bottom:.5rem; text-transform:uppercase;
+      letter-spacing:.04em;
+    }
+    .login-field input {
+      width:100%; padding:.75rem 1rem;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:var(--radius-sm); color:#fff;
+      font-size:.95rem; font-family:'Manrope',sans-serif;
+      outline:none; transition:all .25s var(--ease);
+      box-sizing:border-box;
+    }
+    .login-field input::placeholder { color:rgba(255,255,255,.2); }
+    .login-field input:focus {
+      border-color:var(--teal);
+      background:rgba(255,255,255,.07);
+      box-shadow:0 0 0 3px rgba(0,194,224,.15);
+    }
+    .login-btn {
+      width:100%; padding:.85rem;
+      background:linear-gradient(135deg,var(--teal),var(--teal-dim));
+      border:none; border-radius:var(--radius-sm); color:#fff;
+      font-size:.95rem; font-weight:700; font-family:'Manrope',sans-serif;
+      cursor:pointer; transition:all .2s var(--ease);
+      position:relative; overflow:hidden;
+    }
+    .login-btn::after {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,.15) 50%,transparent 60%);
+      opacity:0; transition:opacity .3s;
+    }
+    .login-btn:hover {
+      transform:translateY(-1px);
+      box-shadow:0 6px 20px rgba(0,194,224,.3);
+    }
+    .login-btn:hover::after { opacity:1; }
+    .login-btn:active { transform:translateY(0); box-shadow:none; }
+    .login-error {
+      background:rgba(229,72,77,.12); border:1px solid rgba(229,72,77,.25);
+      border-radius:var(--radius-sm); padding:.7rem 1rem;
+      color:#fca5a5; font-size:.84rem; font-weight:600;
+      margin-bottom:1.25rem; text-align:center;
+      animation:fadeSlide .3s var(--ease) both;
+    }
+    @media(max-width:480px) {
+      .login-card { margin:1rem; padding:2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon">⚡</div>
+      <h1>Чекер</h1>
+      <p>Система проверки качества операторов</p>
+    </div>
+
+    {% if error %}
+    <div class="login-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login">
+      <div class="login-field">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" name="password" placeholder="Введите пароль" autofocus required />
+      </div>
+      <button type="submit" class="login-btn">Войти</button>
+    </form>
+  </div>
+</body>
+</html>

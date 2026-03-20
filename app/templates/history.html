@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}История проверок — Чекер{% endblock %}
+
+{% block content %}
+<div class="page-wrapper page-wrapper--history">
+
+  <div class="history-panel">
+    <div class="panel-header">
+      <h1 class="panel-title">История проверок</h1>
+      <p class="panel-subtitle">Все выполненные проверки диалогов операторов</p>
+    </div>
+
+    <!-- Table container -->
+    <div class="history-table-wrap" id="historyTableWrap">
+      <div class="loading-spinner" id="historySpinner">
+        <div class="progress-spinner"></div>
+        <span>Загрузка...</span>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <div class="empty-title">Нет проверок</div>
+        <div class="empty-sub">Перейдите на главную и выполните первую проверку</div>
+        <a href="/" class="check-btn" style="display:inline-flex;width:auto;margin-top:1rem;padding:.6rem 1.5rem">
+          <i class="bi bi-plus-lg"></i> Новая проверка
+        </a>
+      </div>
+
+      <!-- Table -->
+      <table class="history-table" id="historyTable" style="display:none">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Дата</th>
+            <th>Тип</th>
+            <th>Тема</th>
+            <th>Оценка</th>
+            <th>Аннотаций</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="pagination-row" id="paginationRow" style="display:none">
+        <button class="page-btn" id="prevBtn" onclick="loadHistory(currentPage - 1)" disabled>
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <span class="page-info" id="pageInfo"></span>
+        <button class="page-btn" id="nextBtn" onclick="loadHistory(currentPage + 1)" disabled>
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail modal -->
+  <div class="modal fade" id="detailModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content modal-dark">
+        <div class="modal-header">
+          <h5 class="modal-title">Детали проверки</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <div class="loading-spinner">
+            <div class="progress-spinner"></div>
+            <span>Загрузка...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let currentPage = 1;
+  document.addEventListener('DOMContentLoaded', () => loadHistory(1));
+</script>
+{% endblock %}

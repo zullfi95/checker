@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}Регламенты — Чекер{% endblock %}
+
+{% block content %}
+<div class="page-wrapper page-wrapper--history">
+
+  <div class="history-panel">
+    <div class="panel-header reg-header">
+      <div>
+        <h1 class="panel-title">База знаний</h1>
+        <p class="panel-subtitle">Регламенты, которые используются при анализе диалогов</p>
+      </div>
+      <div class="reg-header-actions">
+        <button class="check-btn reg-header-btn" onclick="showUploadModal()">
+          <i class="bi bi-upload"></i> Загрузить файл
+        </button>
+        <button class="btn-secondary reg-header-btn" onclick="showAddModal()">
+          <i class="bi bi-plus-lg"></i> Добавить вручную
+        </button>
+      </div>
+    </div>
+
+    <!-- Spinner -->
+    <div class="loading-spinner" id="regSpinner">
+      <div class="progress-spinner"></div>
+      <span>Загрузка...</span>
+    </div>
+
+    <!-- Table -->
+    <div class="history-table-wrap">
+      <table class="history-table" id="regTable" style="display:none">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Название</th>
+            <th>Категория</th>
+            <th>Источник</th>
+            <th>Объём</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="regBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Upload modal -->
+  <div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content modal-dark">
+        <div class="modal-header">
+          <h5 class="modal-title">Загрузить регламент</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="uploadForm">
+            <div class="reg-field">
+              <label>Название регламента</label>
+              <input type="text" id="uploadTitle" required placeholder="Например: Правила работы с VIP клиентами">
+            </div>
+            <div class="reg-field">
+              <label>Категория</label>
+              <select id="uploadCategory"></select>
+            </div>
+            <div class="reg-field">
+              <label>Файл (PDF или TXT)</label>
+              <input type="file" id="uploadFile" accept=".pdf,.txt" required>
+            </div>
+            <div class="alert-error" id="uploadError" style="display:none">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span id="uploadErrorMsg"></span>
+            </div>
+            <div class="reg-progress" id="uploadProgress" style="display:none">
+              <div class="progress-spinner"></div>
+              <span>Обработка файла (PDF → OCR может занять 1-2 минуты)...</span>
+            </div>
+            <button type="submit" class="check-btn" style="margin-top:1rem" id="uploadBtn">
+              <i class="bi bi-upload"></i> Загрузить
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add manual modal -->
+  <div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content modal-dark">
+        <div class="modal-header">
+          <h5 class="modal-title">Добавить регламент</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addForm">
+            <div class="reg-field">
+              <label>Название</label>
+              <input type="text" id="addTitle" required placeholder="Название регламента">
+            </div>
+            <div class="reg-field">
+              <label>Категория</label>
+              <select id="addCategory"></select>
+            </div>
+            <div class="reg-field">
+              <label>Содержание</label>
+              <textarea id="addContent" rows="12" required placeholder="Текст регламента..."></textarea>
+            </div>
+            <button type="submit" class="check-btn" style="margin-top:1rem">
+              <i class="bi bi-plus-lg"></i> Добавить
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit modal -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content modal-dark">
+        <div class="modal-header">
+          <h5 class="modal-title">Редактировать регламент</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editForm">
+            <input type="hidden" id="editId">
+            <div class="reg-field">
+              <label>Название</label>
+              <input type="text" id="editTitle" required>
+            </div>
+            <div class="reg-field">
+              <label>Категория</label>
+              <select id="editCategory"></select>
+            </div>
+            <div class="reg-field">
+              <label>Содержание</label>
+              <textarea id="editContent" rows="16" required></textarea>
+            </div>
+            <button type="submit" class="check-btn" style="margin-top:1rem">
+              <i class="bi bi-check-lg"></i> Сохранить
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CATEGORY_LABELS = {
+  general: 'Общие', communication: 'Коммуникация', routing: 'Маршрутизация',
+  finance_deposit: 'Депозит', finance_withdrawal: 'Вывод',
+  account: 'Аккаунт', disputes: 'Споры', procedures: 'Процедуры',
+};
+let allCategories = [];
+
+function escHtml(s) {
+  return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fillCategorySelect(selectId, selected) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  sel.innerHTML = allCategories.map(c =>
+    `<option value="${c}" ${c===selected?'selected':''}>${CATEGORY_LABELS[c]??c}</option>`
+  ).join('');
+}
+
+async function loadRegulations() {
+  const spinner = document.getElementById('regSpinner');
+  const table = document.getElementById('regTable');
+  const tbody = document.getElementById('regBody');
+  try {
+    const resp = await fetch('/api/regulations');
+    const data = await resp.json();
+    allCategories = data.categories || Object.keys(CATEGORY_LABELS);
+    spinner.style.display = 'none';
+
+    tbody.innerHTML = '';
+    data.items.forEach((item, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td class="reg-cell-title">${escHtml(item.title)}</td>
+        <td><span class="reg-category-tag">${CATEGORY_LABELS[item.category]??item.category}</span></td>
+        <td class="reg-cell-source">${escHtml(item.source_file)}</td>
+        <td class="reg-cell-size">${(item.content_length/1000).toFixed(1)}K</td>
+        <td>
+          <div class="reg-actions">
+            <button onclick="editReg('${escHtml(item.id)}')" title="Редактировать"><i class="bi bi-pencil"></i></button>
+            <button class="del" onclick="deleteReg('${escHtml(item.id)}','${escHtml(item.title)}')" title="Удалить"><i class="bi bi-trash"></i></button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+    table.style.display = 'table';
+  } catch (err) {
+    spinner.innerHTML = `<span style="color:var(--red)">Ошибка: ${err.message}</span>`;
+  }
+}
+
+// --- Upload ---
+function showUploadModal() {
+  fillCategorySelect('uploadCategory', 'general');
+  document.getElementById('uploadForm').reset();
+  document.getElementById('uploadError').style.display = 'none';
+  document.getElementById('uploadProgress').style.display = 'none';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('uploadModal')).show();
+}
+
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('uploadError');
+  const progEl = document.getElementById('uploadProgress');
+  const btn = document.getElementById('uploadBtn');
+  errEl.style.display = 'none';
+  progEl.style.display = 'flex';
+  btn.disabled = true;
+
+  const fd = new FormData();
+  fd.append('file', document.getElementById('uploadFile').files[0]);
+  fd.append('title', document.getElementById('uploadTitle').value);
+  fd.append('category', document.getElementById('uploadCategory').value);
+
+  try {
+    const resp = await fetch('/api/regulations/upload', { method:'POST', body:fd });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Ошибка загрузки');
+    }
+    bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+    loadRegulations();
+  } catch (err) {
+    document.getElementById('uploadErrorMsg').textContent = err.message;
+    errEl.style.display = 'flex';
+  } finally {
+    progEl.style.display = 'none';
+    btn.disabled = false;
+  }
+});
+
+// --- Add manual ---
+function showAddModal() {
+  fillCategorySelect('addCategory', 'general');
+  document.getElementById('addForm').reset();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('addModal')).show();
+}
+
+document.getElementById('addForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const resp = await fetch('/api/regulations', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        title: document.getElementById('addTitle').value,
+        category: document.getElementById('addCategory').value,
+        content: document.getElementById('addContent').value,
+      }),
+    });
+    if (!resp.ok) throw new Error((await resp.json()).detail || 'Ошибка');
+    bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+    loadRegulations();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// --- Edit ---
+async function editReg(id) {
+  try {
+    const resp = await fetch(`/api/regulations/${id}`);
+    if (!resp.ok) throw new Error('Не найден');
+    const reg = await resp.json();
+    document.getElementById('editId').value = reg.id;
+    document.getElementById('editTitle').value = reg.title;
+    document.getElementById('editContent').value = reg.content;
+    fillCategorySelect('editCategory', reg.category);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+document.getElementById('editForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('editId').value;
+  try {
+    const resp = await fetch(`/api/regulations/${id}`, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        title: document.getElementById('editTitle').value,
+        category: document.getElementById('editCategory').value,
+        content: document.getElementById('editContent').value,
+      }),
+    });
+    if (!resp.ok) throw new Error((await resp.json()).detail || 'Ошибка');
+    bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+    loadRegulations();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// --- Delete ---
+async function deleteReg(id, title) {
+  if (!confirm(`Удалить регламент "${title}"?`)) return;
+  try {
+    const resp = await fetch(`/api/regulations/${id}`, { method:'DELETE' });
+    if (!resp.ok) throw new Error((await resp.json()).detail || 'Ошибка');
+    loadRegulations();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadRegulations);
+</script>
+{% endblock %}

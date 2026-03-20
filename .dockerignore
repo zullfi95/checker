@@ -1,0 +1,11 @@
+.env
+.git
+.claude
+__pycache__
+*.pyc
+data/*.db
+tmp_*.png
+*.tmp
+Reglaments/
+.vscode
+.idea

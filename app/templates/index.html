@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Проверка оператора — Чекер{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+  <!-- ===== INPUT PANEL ===== -->
+  <div class="input-panel" id="inputPanel">
+    <div class="panel-header">
+      <h1 class="panel-title">Проверка ответа</h1>
+      <p class="panel-subtitle">Вставьте переписку или загрузите файл для анализа по регламентам</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="input-tabs">
+      <button class="tab-btn active" onclick="switchTab('text')" id="tab-text">
+        <i class="bi bi-chat-text"></i> Текст
+      </button>
+      <button class="tab-btn" onclick="switchTab('file')" id="tab-file">
+        <i class="bi bi-file-earmark-text"></i> Файл
+      </button>
+      <button class="tab-btn" onclick="switchTab('screenshot')" id="tab-screenshot">
+        <i class="bi bi-image"></i> Скриншот
+      </button>
+    </div>
+
+    <!-- Text tab -->
+    <div class="tab-content active" id="content-text">
+      <div class="textarea-wrapper">
+        <textarea
+          id="dialogueText"
+          class="dialogue-textarea"
+          placeholder="Оператор: Добрый день! Чем могу помочь?&#10;Клиент: У меня не пришёл депозит&#10;Оператор: Уточните ваш ID и сумму платежа"
+          spellcheck="false"
+        ></textarea>
+        <div class="textarea-hint">
+          <i class="bi bi-info-circle"></i>
+          Формат: каждое сообщение с новой строки, начиная с <code>Оператор:</code> или <code>Клиент:</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- File tab -->
+    <div class="tab-content" id="content-file">
+      <div class="drop-zone" id="fileDropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-zone-inner">
+          <div class="drop-icon"><i class="bi bi-file-earmark-arrow-up"></i></div>
+          <div class="drop-title">Перетащите файл или нажмите для выбора</div>
+          <div class="drop-formats">TXT · CSV · JSON · XLSX</div>
+          <div class="drop-filename" id="fileLabel"></div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".txt,.csv,.json,.xlsx" style="display:none" onchange="onFileSelected(this)">
+    </div>
+
+    <!-- Screenshot tab -->
+    <div class="tab-content" id="content-screenshot">
+      <div class="drop-zone" id="screenshotDropZone" onclick="document.getElementById('screenshotInput').click()">
+        <div class="drop-zone-inner">
+          <div class="drop-icon"><i class="bi bi-image"></i></div>
+          <div class="drop-title">Перетащите скриншот или нажмите для выбора</div>
+          <div class="drop-formats">PNG · JPG · JPEG · WEBP</div>
+          <div class="drop-filename" id="screenshotLabel"></div>
+        </div>
+      </div>
+      <input type="file" id="screenshotInput" accept=".png,.jpg,.jpeg,.webp" style="display:none" onchange="onScreenshotSelected(this)">
+    </div>
+
+    <!-- Submit -->
+    <button class="check-btn" id="checkBtn" onclick="startCheck()">
+      <span class="check-btn-text"><i class="bi bi-play-fill"></i> ПРОВЕРИТЬ</span>
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-block" id="progressBlock" style="display:none">
+      <div class="progress-spinner"></div>
+      <div class="progress-steps">
+        <div class="progress-step" id="step1">
+          <span class="step-dot"></span> Определение темы диалога...
+        </div>
+        <div class="progress-step" id="step2">
+          <span class="step-dot"></span> Анализ по регламентам...
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="alert-error" id="errorBlock" style="display:none">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span id="errorMsg">Ошибка</span>
+    </div>
+  </div>
+
+  <!-- ===== RESULT PANEL ===== -->
+  <div class="result-panel" id="resultPanel" style="display:none">
+
+    <!-- Score header -->
+    <div class="score-header" id="scoreHeader">
+      <div class="score-left">
+        <div class="score-circle" id="scoreCircle">
+          <span class="score-value" id="scoreValue">—</span>
+          <span class="score-max">/10</span>
+        </div>
+      </div>
+      <div class="score-right">
+        <div class="score-meta">
+          <span class="topic-badge" id="topicBadge"></span>
+          <span class="input-type-badge" id="inputTypeBadge"></span>
+        </div>
+        <p class="score-summary" id="scoreSummary"></p>
+        <div class="regulations-used" id="regulationsUsed"></div>
+      </div>
+      <button class="reset-btn" onclick="resetForm()" title="Новая проверка">
+        <i class="bi bi-arrow-counterclockwise"></i> Новая проверка
+      </button>
+    </div>
+
+    <!-- Criteria -->
+    <div class="criteria-grid" id="criteriaGrid"></div>
+
+    <!-- Annotated chat -->
+    <div class="chat-section">
+      <div class="section-label">
+        <i class="bi bi-chat-dots"></i> Аннотированный диалог
+      </div>
+      <div class="chat-container" id="chatContainer"></div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="recs-section" id="recsSection" style="display:none">
+      <div class="section-label">
+        <i class="bi bi-lightbulb"></i> Рекомендации
+      </div>
+      <ol class="recs-list" id="recsList"></ol>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
